@@ -80,7 +80,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 <body>
 
 <!-- 店铺信息和衣服款式都放在 data.js 里，用「管理后台.html」可视化编辑 -->
-<script src="data.js"></script>
+<script>document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');</script>
 
 <header class="hd">
   <h1 id="shopName">小童坊</h1>
