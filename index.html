@@ -197,7 +197,10 @@ function loadDraft(){
     $('returnDate').value = d.due||'';
   }catch(e){}
 }
-['buyerName','buyerPhone','rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',saveDraft));
+['buyerName','buyerPhone','rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',e=>{
+  if(id==='buyerPhone' && e.target.value.length>12) e.target.value=e.target.value.slice(0,12);
+  saveDraft();
+}));
 window.addEventListener('pagehide',saveDraft);
 
 /* ========== 画廊渲染 ========== */
