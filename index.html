@@ -178,6 +178,27 @@ function badgeHtml(id){
   const st = availState(id);
   return st ? `<span class="badge">${st}</span>` : '';
 }
+/* 下单草稿只存客人自己手机的 localStorage，退出/重开页面自动恢复 */
+const DRAFT_KEY = 'xtf_order_draft';
+function saveDraft(){
+  try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({
+    cart, name:$('buyerName').value, phone:$('buyerPhone').value,
+    out:$('rentDate').value, due:$('returnDate').value
+  })); }catch(e){}
+}
+function loadDraft(){
+  try{
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
+    if(!d) return;
+    if(d.cart && typeof d.cart === 'object') cart = d.cart;
+    $('buyerName').value = d.name||'';
+    $('buyerPhone').value = d.phone||'';
+    $('rentDate').value = d.out||'';
+    $('returnDate').value = d.due||'';
+  }catch(e){}
+}
+['buyerName','buyerPhone','rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',saveDraft));
+window.addEventListener('pagehide',saveDraft);
 
 /* ========== 画廊渲染 ========== */
 function renderTabs(){
@@ -226,7 +247,7 @@ function addCart(){
   cart[k] = (cart[k]||0)+selQty;
   closeMask('detailMask');
   toast('已加入清单');
-  updateCartBar();
+  updateCartBar(); saveDraft();
 }
 function closeMask(id){ $(id).classList.remove('show'); }
 function zoomImg(src,e){ e.stopPropagation(); $('zoomImg').src=src; $('zoomMask').classList.add('show'); }
@@ -257,7 +278,7 @@ function openCart(){
 function chgCart(k,d){
   cart[k]=(cart[k]||0)+d;
   if(cart[k]<=0) delete cart[k];
-  openCart(); updateCartBar();
+  openCart(); updateCartBar(); saveDraft();
 }
 
 /* ========== 下单 ========== */
@@ -338,7 +359,7 @@ function togglePay(){
   try{ showIncoming(JSON.parse(decodeURIComponent(m[1]))); }catch(e){}
 })();
 
-renderTabs(); renderGrid(); updateCartBar();
+loadDraft(); renderTabs(); renderGrid(); updateCartBar();
 </script>
 </body>
 </html>
