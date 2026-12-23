@@ -32,6 +32,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 .card .pr{color:var(--pink-deep);font-size:16px;font-weight:700;margin-top:4px}
 .card .pr small{font-size:11px;font-weight:400;color:var(--sub)}
 .tag{display:inline-block;background:#ffeef1;color:var(--pink-deep);font-size:10px;padding:2px 6px;border-radius:6px;margin-right:4px}
+.badge{display:inline-block;background:#fde8e8;color:#c94a4a;font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:1px}
 .empty{text-align:center;color:var(--sub);padding:60px 0;font-size:14px}
 .mask{position:fixed;inset:0;background:rgba(40,25,30,.5);z-index:20;display:none;align-items:flex-end}
 .mask.show{display:flex}
@@ -159,6 +160,19 @@ function assetUrl(u){
 }
 $('shopName').textContent = SHOP.name;
 $('shopSlogan').textContent = SHOP.slogan;
+const AVAIL_DATA = (typeof AVAIL !== 'undefined') ? AVAIL : {busy:[], blocked:{}};
+/* 与软件 pickBlockReason 同口径：永久不可选项始终标记；占用档期仅在所选日期相交时标记 */
+function availState(id){
+  const b = (AVAIL_DATA.blocked||{})[id];
+  if(b) return b;
+  const a = $('rentDate').value, c = $('returnDate').value;
+  if(!a || !c) return '';
+  return (AVAIL_DATA.busy||[]).some(x=>x.id===id && x.out<=c && x.due>=a) ? '已租出' : '';
+}
+function badgeHtml(id){
+  const st = availState(id);
+  return st ? `<span class="badge">${st}</span>` : '';
+}
 
 /* ========== 画廊渲染 ========== */
 function renderTabs(){
@@ -177,11 +191,15 @@ function renderGrid(){
       <div class="info">
         <div class="nm">${(p.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}${p.name}</div>
         <div class="meta">${p.id} · ${p.category||''} · 尺码 ${(p.sizes||[]).join('/')}</div>
-        <div class="pr">¥${p.price} <small>/ 次</small></div>
+        <div class="pr">¥${p.price} <small>/ 次</small>${badgeHtml(p.id)}</div>
       </div>
     </div>`).join('') : '<div class="empty">没有找到相关款式</div>';
 }
 $('search').addEventListener('input', e=>{ keyword=e.target.value.trim(); renderGrid(); });
+['rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',()=>{
+  renderGrid();
+  if($('orderMask').classList.contains('show')) openCart();
+}));
 
 /* ========== 详情 ========== */
 function openDetail(id){
@@ -224,7 +242,7 @@ function openCart(){
   $('cartList').innerHTML = items.length ? items.map(i=>`
     <div class="citem">
       <img src="${assetUrl(i.img)}" alt="">
-      <div class="cn">${i.id} ${i.name}<br><small>尺码 ${i.size} · ¥${i.price}</small></div>
+      <div class="cn">${i.id} ${i.name}${badgeHtml(i.id)}<br><small>尺码 ${i.size} · ¥${i.price}</small></div>
       <div class="qty"><button onclick="chgCart('${i.key}',-1)">−</button><span>${i.qty}</span><button onclick="chgCart('${i.key}',1)">+</button></div>
     </div>`).join('') : '<div class="empty">还没选款式哦</div>';
   $('oTotal').textContent='¥'+items.reduce((a,i)=>a+i.price*i.qty,0);
