@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小童坊 · 相册管理后台</title>
+<style>
+:root{--pink:#d9798f;--deep:#b85c73;--cream:#fff7f4;--ink:#3d2c30;--sub:#9a8286;--line:#f1e4e6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;color:var(--deep)}
+header .sp{flex:1}
+button{font-family:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;font-size:13px}
+button:hover{border-color:var(--pink)}
+button.primary{background:var(--pink);color:#fff;border-color:var(--pink)}
+button.danger{color:#c0392b}
+.wrap{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px 22px;max-width:1200px;margin:0 auto}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{font-size:14px;margin:0 0 12px;color:var(--deep)}
+#list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+.item{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.item:hover{border-color:var(--pink)}
+.item.on{background:#fff0f3;border-color:var(--pink)}
+.item img{width:40px;height:50px;object-fit:cover;border-radius:5px;background:#f5e9ec}
+.item .nm{flex:1;line-height:1.4}
+.item .nm small{color:var(--sub);display:block}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+.field input,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;outline:0}
+.field input:focus,.field textarea:focus{border-color:var(--pink)}
+.field textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.picpick{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.picpick img{width:76px;height:96px;object-fit:cover;border-radius:8px;background:#f5e9ec;border:1px solid var(--line)}
+.picpick .hint{font-size:12px;color:var(--sub);line-height:1.7}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tip{background:#fff8f0;border:1px dashed var(--pink);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--sub);line-height:1.8;margin-top:14px}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+#msg{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(40,25,30,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+#msg.show{opacity:1}
+.size{font-size:12px;color:var(--sub);margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>小童坊 · 相册管理后台</h1>
+  <span class="sp"></span>
+  <button onclick="importLedger()">导入台账备份 JSON</button>
+  <button onclick="importExcel()">导入 Excel 批量上图</button>
+  <button onclick="importData()">导入 data.js</button>
+  <button onclick="addProduct()">＋ 新增款式</button>
+  <button onclick="exportExcel()">导出 Excel</button>
+  <button class="primary" onclick="exportData()">导出 data.js</button>
+  <input type="file" id="fileIn" accept=".js" style="display:none" onchange="onImport(event)">
+  <input type="file" id="excelIn" accept=".xlsx,.xls" style="display:none" onchange="onExcel(event)">
+  <input type="file" id="ledgerIn" accept=".json" style="display:none" onchange="onLedger(event)">
+  <input type="file" id="imgDirIn" webkitdirectory directory multiple style="display:none" onchange="onImgDir(event)">
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>款式列表 <span id="cnt" style="color:var(--sub);font-weight:400"></span></h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="panel" id="editor">
+    <h2>编辑款式</h2>
+    <div id="editBody"></div>
+  </div>
+</div>
+
+<div class="tip" style="margin:0 22px 22px;max-width:1156px">
+  <b style="color:var(--deep)">从台账导入（推荐，数据互通）：</b>① 在台账软件点「数据备份」导出 JSON → ② 这里点「导入台账备份 JSON」选它 → 自动读出所有有照片的款式；③ 选图片文件夹自动配图；④ 点「导出 data.js」发我发布。<br>
+  <b style="color:var(--deep)">批量上图（Excel 也可以）：</b>① 点「导入 Excel 批量上图」选你的台账 xlsx → 自动读入编号/名称/类别/租金/尺码；② 再选图片文件夹，页面按编号自动把图片配到对应款式（如 F007.jpg 配给编号 F007）；③ 点「导出 data.js」发我。<br>
+  <b style="color:var(--deep)">单个编辑：</b>改名字/价格/尺码，或点「选择图片」上传（自动压缩，照片直接嵌进数据文件）。<br>
+  <b style="color:var(--deep)">注意：</b>每次改完都要点「导出」，不导出则改动不会保存。下次打开继续编辑时，先「导入 data.js」载入上次导出的文件。
+</div>
+
+<div id="msg"></div>
+
+<script src="xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<script>
+let shop = (typeof SHOP!=='undefined') ? JSON.parse(JSON.stringify(SHOP)) : {name:'小童坊',slogan:'',wechat:'',payCode:''};
+let products = (typeof PRODUCTS!=='undefined') ? JSON.parse(JSON.stringify(PRODUCTS)) : [];
+let curIdx = 0;
+const $ = id => document.getElementById(id);
+
+function msg(t){ const el=$('msg'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2000); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function renderList(){
+  $('cnt').textContent='（'+products.length+' 件）';
+  $('list').innerHTML = products.length ? products.map((p,i)=>`
+    <div class="item ${i===curIdx?'on':''}" onclick="select(${i})">
+      <img src="${esc(p.img)}" alt="">
+      <div class="nm">${esc(p.name)}<small>¥${esc(p.price)} · ${esc(p.category||'未分类')}</small></div>
+      <button class="danger" onclick="event.stopPropagation();delProduct(${i})" title="删除">×</button>
+    </div>`).join('') : '<div class="empty">还没有款式，点右上角新增</div>';
+  renderEditor();
+}
+
+function renderEditor(){
+  if(!products.length){ $('editBody').innerHTML='<div class="empty">先新增一个款式</div>'; renderShop(); return; }
+  const p=products[curIdx];
+  $('editBody').innerHTML=`
+    <div class="picpick">
+      <img id="pimg" src="${esc(p.img)}" alt="">
+      <div><div class="hint">当前图片<br>换图后自动压缩<br>（最大边 1000px）</div>
+      <input type="file" id="imgIn" accept="image/*" style="display:none" onchange="onImg(event)">
+      <button onclick="document.getElementById('imgIn').click()">选择图片</button></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>款号 / 编号</label><input id="f_id" value="${esc(p.id)}"></div>
+      <div class="field"><label>价格（元）</label><input id="f_price" type="number" value="${esc(p.price)}"></div>
+    </div>
+    <div class="field"><label>款式名称</label><input id="f_name" value="${esc(p.name)}"></div>
+    <div class="row2">
+      <div class="field"><label>分类（如 女生礼服）</label><input id="f_cat" value="${esc(p.category||'')}"></div>
+      <div class="field"><label>标签，逗号分隔（如 热卖,新品）</label><input id="f_tags" value="${esc((p.tags||[]).join(','))}"></div>
+    </div>
+    <div class="field"><label>可选尺码，逗号分隔（如 110,120,130）</label><input id="f_sizes" value="${esc((p.sizes||[]).join(','))}"><div class="size">客人点开款式后可选这些尺码</div></div>
+    <div class="field"><label>描述</label><textarea id="f_desc">${esc(p.desc||'')}</textarea></div>
+    <button class="primary" onclick="saveProduct()">保存这个款式</button>
+    <div id="shopBox"></div>`;
+  renderShop();
+}
+
+function renderShop(){
+  $('shopBox').innerHTML=`
+    <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
+      <h2>店铺信息（所有款式通用）</h2>
+      <div class="row2">
+        <div class="field"><label>店名</label><input id="s_name" value="${esc(shop.name)}"></div>
+        <div class="field"><label>副标题</label><input id="s_slogan" value="${esc(shop.slogan)}"></div>
+      </div>
+      <div class="field"><label>微信号（付款提示里显示）</label><input id="s_wechat" value="${esc(shop.wechat||'')}"></div>
+      <div class="field"><label>收款码图片</label>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          ${shop.payCode?`<img src="${esc(shop.payCode)}" style="width:56px;height:56px;object-fit:contain;border:1px solid var(--line);border-radius:6px">`:'<span style="font-size:12px;color:var(--sub)">未设置</span>'}
+          <input type="file" id="payIn" accept="image/*" style="display:none" onchange="onPay(event)">
+          <button onclick="document.getElementById('payIn').click()">选择收款码</button>
+          ${shop.payCode?'<button onclick="clearPay()">清除</button>':''}
+        </div>
+      </div>
+      <button class="primary" onclick="saveShop()">保存店铺信息</button>
+    </div>`;
+}
+
+function select(i){ if(!commit()) return; curIdx=i; renderList(); }
+function addProduct(){
+  if(!commit()) return;
+  products.push({id:'',name:'新款式',price:0,category:'',sizes:['110','120','130','140'],img:'',tags:[],desc:''});
+  curIdx=products.length-1; renderList(); msg('已新增，请填写信息后保存');
+}
+function delProduct(i){
+  if(!confirm('确定删除「'+products[i].name+'」吗？')) return;
+  products.splice(i,1);
+  if(curIdx>=products.length) curIdx=Math.max(0,products.length-1);
+  renderList(); msg('已删除，记得导出 data.js');
+}
+function commit(){
+  if(!products.length) return true;
+  const p=products[curIdx];
+  if(!$('f_name')) return true;
+  p.id=$('f_id').value.trim();
+  p.price=Number($('f_price').value)||0;
+  p.name=$('f_name').value.trim();
+  p.category=$('f_cat').value.trim();
+  p.tags=$('f_tags').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+  p.sizes=$('f_sizes').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+  p.desc=$('f_desc').value.trim();
+  return true;
+}
+function saveProduct(){ commit(); renderList(); msg('已保存，记得导出 data.js'); }
+function saveShop(){
+  shop.name=$('s_name').value.trim();
+  shop.slogan=$('s_slogan').value.trim();
+  shop.wechat=$('s_wechat').value.trim();
+  msg('店铺信息已保存，记得导出 data.js');
+}
+
+function compress(file,cb){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const MAX=1000;
+      let w=im.width,h=im.height;
+      if(w>h && w>MAX){ h=Math.round(h*MAX/w); w=MAX; }
+      else if(h>=w && h>MAX){ w=Math.round(w*MAX/h); h=MAX; }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(im,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',0.72));
+    };
+    im.onerror=()=>msg('图片读取失败');
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function onImg(e){
+  const f=e.target.files[0]; if(!f) return;
+  msg('正在压缩图片…');
+  compress(f,url=>{ products[curIdx].img=url; $('pimg').src=url; msg('图片已更新，记得导出 data.js'); });
+  e.target.value='';
+}
+function onPay(e){
+  const f=e.target.files[0]; if(!f) return;
+  msg('正在压缩收款码…');
+  compress(f,url=>{ shop.payCode=url; renderShop(); msg('收款码已设置，记得导出 data.js'); });
+  e.target.value='';
+}
+function clearPay(){ shop.payCode=''; renderShop(); msg('已清除'); }
+
+function buildJS(){
+  return '/* 小童坊相册数据文件 —— 由管理后台生成 */\n'
+    + 'var SHOP = ' + JSON.stringify(shop,null,2) + ';\n\n'
+    + 'var PRODUCTS = ' + JSON.stringify(products,null,2) + ';\n';
+}
+function exportData(){
+  commit();
+  $('s_name') && (shop.name=$('s_name').value.trim(), shop.slogan=$('s_slogan').value.trim(), shop.wechat=$('s_wechat').value.trim());
+  const blob=new Blob([buildJS()],{type:'text/javascript;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='data.js';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  msg('已导出 data.js，请把它发给我替换线上');
+}
+function exportExcel(){
+  commit();
+  if(!products.length){ msg('没有款式可导出'); return; }
+  if(typeof XLSX==='undefined'){ msg('导出失败：解析库未加载'); return; }
+  const rows=products.map(p=>({
+    '编号':p.id||'',
+    '名称':p.name||'',
+    '类别':p.category||'',
+    '租金':p.price||0,
+    '尺码':(p.sizes||[]).join(','),
+    '备注':p.desc||'',
+    '图片文件名':p.imgFile||(p.img&&p.img.indexOf('data:')<0?String(p.img).split('/').pop():'')
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'款式');
+  XLSX.writeFile(wb,'小童坊_当前款式.xlsx');
+  msg('已导出 Excel（'+rows.length+' 款），改完用「导入 Excel」导回');
+}
+function importData(){ $('fileIn').click(); }
+function onImport(e){
+  const f=e.target.files[0]; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const get=new Function(fr.result+'\nreturn {SHOP:typeof SHOP!=="undefined"?SHOP:null, PRODUCTS:typeof PRODUCTS!=="undefined"?PRODUCTS:null};');
+      const d=get();
+      if(!d.PRODUCTS || !Array.isArray(d.PRODUCTS)) throw new Error('没找到 PRODUCTS 数组');
+      shop=d.SHOP||shop; products=d.PRODUCTS; curIdx=0;
+      renderList(); msg('已载入 '+products.length+' 个款式');
+    }catch(err){ msg('导入失败：'+err.message); }
+  };
+  fr.readAsText(f,'utf-8');
+  e.target.value='';
+}
+
+/* ===== 导入台账「数据备份」JSON（含 state.photoMap 图片文件名） ===== */
+function importLedger(){ $('ledgerIn').click(); }
+function onLedger(e){
+  const f=e.target.files[0]; if(!f) return;
+  msg('正在读取台账备份…');
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const d=JSON.parse(fr.result);
+      const state=d.state||d;
+      let costumes=d.costumes||[];
+      const photoMap=state.photoMap||d.photoMap||{};
+      // 兼容台账原始 data.json：没有顶层 costumes，款式在 _bases.costumes + newCostumes + costumeEdits
+      if(!Array.isArray(costumes)||!costumes.length){
+        const merged={};
+        (d._bases&&d._bases.costumes||[]).forEach(c=>merged[c.id]=c);
+        (d.newCostumes||[]).forEach(c=>merged[c.id]=c);
+        const edits=d.costumeEdits||{};
+        Object.keys(edits).forEach(cid=>{ if(merged[cid]&&typeof edits[cid]==='object') Object.assign(merged[cid],edits[cid]); });
+        costumes=Object.values(merged);
+      }
+      if(!Array.isArray(costumes)||!costumes.length) throw new Error('没找到款式数据，请确认是台账「数据备份」导出的 JSON 或 data 文件夹里的 xiaotongfang_data.json');
+      // 只保留有照片的款（相册是看图选款，无图款不进相册）
+      const withPhoto=costumes.filter(c=>photoMap[c.id]);
+      if(!withPhoto.length) throw new Error('这些款式没有任何照片映射（photoMap 为空），无法生成相册');
+      const imported=withPhoto.map(c=>{
+        const rawSize=String(c.size||'').trim();
+        const sizes=rawSize?rawSize.split(/[,，、\/\s]+/).filter(Boolean):['110','120','130','140'];
+        const photo=String(photoMap[c.id]||'');
+        return {
+          id:c.id||'',
+          name:c.name||c.id||'未命名',
+          price:Number(c.rent)||0,
+          category:String(c.cat||'').trim(),
+          sizes:sizes,
+          img:'',
+          imgFile:photo.split(/[\\\/]/).pop(),
+          tags:[],
+          desc:''
+        };
+      });
+      products=imported; curIdx=0; renderList();
+      msg('已读入 '+imported.length+' 个有照片的款式，现在选图片文件夹自动配图');
+      setTimeout(()=>{ if(confirm('已从台账读入 '+imported.length+' 个有照片的款式。\n现在选图片文件夹，按文件名自动配图吗？')) $('imgDirIn').click(); },300);
+    }catch(err){ msg('导入失败：'+err.message); }
+  };
+  fr.readAsText(f,'utf-8');
+  e.target.value='';
+}
+
+/* ===== 批量导入：Excel + 图片文件夹 ===== */
+function importExcel(){ $('excelIn').click(); }
+function onExcel(e){
+  const f=e.target.files[0]; if(!f) return;
+  msg('正在读取 Excel…');
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      if(typeof XLSX==='undefined') throw new Error('解析库未加载，请确认 xlsx.full.min.js 与本页面在同一文件夹');
+      const wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});
+      const name=wb.SheetNames.find(s=>/服装|款式|商品/.test(s))||wb.SheetNames[0];
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:''});
+      if(!rows.length) throw new Error('表格没有数据行');
+      const pick=(r,names)=>{ for(const n of names){ if(r[n]!==undefined&&r[n]!=='') return r[n]; } return ''; };
+      const imported=rows.map(r=>{
+        const rawSize=String(pick(r,['尺码','尺寸'])).trim();
+        const sizes=rawSize?rawSize.split(/[,，、\/\s]+/).filter(Boolean):['110','120','130','140'];
+        const rawName=String(pick(r,['名称','款式名称','款名'])).trim();
+        const rawId=String(pick(r,['编号','款号','货号'])).trim();
+        return {
+          id: rawId,
+          name: rawName||rawId||'未命名',
+          price: Number(pick(r,['租金','价格','售价']))||0,
+          category: String(pick(r,['类别','分类'])).trim(),
+          sizes: sizes,
+          img: '',
+          imgFile: String(pick(r,['图片文件名','图片','封面图','细节图'])).trim(),
+          tags: [],
+          desc: String(pick(r,['备注','描述','说明'])).trim()
+        };
+      }).filter(p=>p.id||p.name!=='未命名');
+      if(!imported.length) throw new Error('没识别到款式，请检查表头是否为 编号/名称/类别/租金/尺码');
+      products=imported; curIdx=0;
+      renderList();
+      msg('已读入 '+imported.length+' 个款式。现在选图片文件夹自动配对');
+      setTimeout(()=>{ if(confirm('已导入 '+imported.length+' 个款式。\n现在选图片文件夹，按编号自动配对照片吗？')) $('imgDirIn').click(); },300);
+    }catch(err){ msg('导入失败：'+err.message); }
+  };
+  fr.readAsArrayBuffer(f);
+  e.target.value='';
+}
+
+function onImgDir(e){
+  const files=[...e.target.files].filter(f=>/\.(jpg|jpeg|png|webp)$/i.test(f.name));
+  if(!files.length){ msg('没找到图片'); return; }
+  const total=files.length;
+  let matched=0,done=0;
+  msg('正在处理 '+total+' 张图片…');
+  const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const tasks=files.map(f=>new Promise(res=>{
+    const base=norm(f.name);
+    // 优先：Excel「图片文件名」列精确匹配；回退：按编号匹配
+    let hit=products.find(p=>p.imgFile && norm(p.imgFile)===base);
+    if(!hit) hit=products.find(p=>{ const pid=norm(p.id); return pid&&(base===pid||base.indexOf(pid)===0||pid.indexOf(base)===0); });
+    if(!hit){ done++; return res(); }
+    matched++;
+    compress(f,url=>{ if(!hit.img) hit.img=url; done++; if(done===total) finish(); res(); });
+  }));
+  if(!matched){ msg('没配对成功。请在 Excel「图片文件名」列写图片名，或让图片按编号命名如 F007.jpg'); e.target.value=''; return; }
+  function finish(){
+    renderList();
+    msg('图片配对完成：'+matched+'/'+total+' 张，已配 '+products.filter(p=>p.img).length+' 个款式。记得导出 data.js');
+  }
+  Promise.all(tasks);
+  e.target.value='';
+}
+
+renderList();
+</script>
+</body>
+</html>
