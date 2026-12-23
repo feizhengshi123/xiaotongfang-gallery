@@ -247,8 +247,9 @@ function pickSize(s){ selSize=s; document.querySelectorAll('.size').forEach(el=>
 function chgQty(d){ selQty=Math.max(1,selQty+d); $('dQty').textContent=selQty; }
 function addCart(){
   const k = cur.id+'|'+selSize;
-  cart[k] = (cart[k]||0)+selQty;
   closeMask('detailMask');
+  if(cart[k]){ toast('已在清单中，不能重复添加'); return; }
+  cart[k] = 1;
   toast('已加入清单');
   updateCartBar(); saveDraft();
 }
@@ -257,14 +258,14 @@ function zoomImg(src,e){ e.stopPropagation(); $('zoomImg').src=src; $('zoomMask'
 
 /* ========== 购物车 ========== */
 function updateCartBar(){
-  const n = Object.values(cart).reduce((a,b)=>a+b,0);
+  const n = Object.keys(cart).length;
   const t = cartItems().reduce((a,i)=>a+i.price*i.qty,0);
   $('cartCount').textContent=n; $('cartTotal').textContent=t;
 }
 function cartItems(){
   return Object.entries(cart).filter(([,q])=>q>0).map(([k,q])=>{
     const [id,size]=k.split('|'); const p=PRODUCTS.find(x=>x.id===id);
-    return p?{key:k,id,name:p.name,price:p.price,size,qty:q,img:p.img}:null;
+    return p?{key:k,id,name:p.name,price:p.price,size,qty:1,img:p.img}:null;
   }).filter(Boolean);
 }
 function openCart(){
@@ -273,14 +274,13 @@ function openCart(){
     <div class="citem">
       <img src="${assetUrl(i.img)}" alt="">
       <div class="cn">${i.id} ${i.name}${badgeHtml(i.id)}<br><small>尺码 ${i.size} · ¥${i.price}</small></div>
-      <div class="qty"><button onclick="chgCart('${i.key}',-1)">−</button><span>${i.qty}</span><button onclick="chgCart('${i.key}',1)">+</button></div>
+      <div class="qty"><span>1次</span><button onclick="removeCart('${i.key}')">×</button></div>
     </div>`).join('') : '<div class="empty">还没选款式哦</div>';
   $('oTotal').textContent='¥'+items.reduce((a,i)=>a+i.price*i.qty,0);
   $('orderMask').classList.add('show');
 }
-function chgCart(k,d){
-  cart[k]=(cart[k]||0)+d;
-  if(cart[k]<=0) delete cart[k];
+function removeCart(k){
+  delete cart[k];
   openCart(); updateCartBar(); saveDraft();
 }
 
