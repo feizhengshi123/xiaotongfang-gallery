@@ -72,6 +72,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 .paybox{background:#fff8f0;border:1px dashed var(--pink);border-radius:12px;padding:14px;text-align:center;font-size:13px;line-height:1.8;margin-top:12px}
 .paybox img{width:220px;max-width:100%;border-radius:8px;margin-top:8px}
 .paybox .savehint{font-size:12px;color:var(--sub);margin-top:6px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.zoom.show{display:flex}
+.zoom img{max-width:100%;max-height:100%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -139,6 +142,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
   </div>
 </div>
 
+<div class="zoom" id="zoomMask" onclick="closeMask('zoomMask')"><img id="zoomImg" src="" alt=""></div>
+
 <div id="toast"></div>
 
 <script>
@@ -187,7 +192,7 @@ function renderGrid(){
   );
   $('grid').innerHTML = list.length ? list.map(p=>`
     <div class="card" onclick="openDetail('${p.id}')">
-      <img class="pic" src="${assetUrl(p.img)}" alt="${p.name}">
+      <img class="pic" src="${assetUrl(p.img)}" alt="${p.name}" onclick="zoomImg(this.src,event)">
       <div class="info">
         <div class="nm">${(p.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}${p.name}</div>
         <div class="meta">${p.id} · ${p.category||''} · 尺码 ${(p.sizes||[]).join('/')}</div>
@@ -224,6 +229,7 @@ function addCart(){
   updateCartBar();
 }
 function closeMask(id){ $(id).classList.remove('show'); }
+function zoomImg(src,e){ e.stopPropagation(); $('zoomImg').src=src; $('zoomMask').classList.add('show'); }
 
 /* ========== 购物车 ========== */
 function updateCartBar(){
