@@ -40,7 +40,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .sheet h3{margin:0 0 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .x{border:0;background:#f5ecee;color:var(--sub);width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1}
-.detail .big{width:100%;border-radius:12px;display:block;max-height:46vh;object-fit:contain;background:#faf4f5}
+.detail .big{width:100%;border-radius:12px;display:block;max-height:46vh;object-fit:contain;background:#faf4f5;cursor:zoom-in}
 .detail .row{margin-top:12px}
 .detail .lbl{font-size:12px;color:var(--sub);margin-bottom:7px}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
@@ -72,7 +72,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 .paybox{background:#fff8f0;border:1px dashed var(--pink);border-radius:12px;padding:14px;text-align:center;font-size:13px;line-height:1.8;margin-top:12px}
 .paybox img{width:220px;max-width:100%;border-radius:8px;margin-top:8px}
 .paybox .savehint{font-size:12px;color:var(--sub);margin-top:6px}
-.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .zoom.show{display:flex}
 .zoom img{max-width:100%;max-height:100%;object-fit:contain}
 </style>
@@ -103,7 +103,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
 <div class="mask" id="detailMask">
   <div class="sheet detail">
     <h3><span id="dName"></span><button class="x" onclick="closeMask('detailMask')">×</button></h3>
-    <img class="big" id="dImg" src="" alt="">
+    <img class="big" id="dImg" src="" alt="" onclick="zoomImg(this.src,event)">
     <div class="meta" id="dMeta"></div>
     <div class="row"><div class="pr" id="dPrice" style="font-size:19px;color:var(--pink-deep);font-weight:700"></div></div>
     <div class="row"><div class="lbl" id="dDesc"></div></div>
