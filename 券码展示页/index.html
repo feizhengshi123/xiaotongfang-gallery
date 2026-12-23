@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>小童坊 · 优惠券码</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#fdf2f8,#fff7f0);color:#3d2c30;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:30px 16px 40px}
+.hd{font-size:17px;color:#b85c73;letter-spacing:2px;font-weight:700;margin-bottom:6px}
+.sub{font-size:13px;color:#9a8286;margin-bottom:28px}
+.card{width:100%;max-width:520px;background:#fff;border-radius:20px;padding:30px 22px;box-shadow:0 8px 30px rgba(180,110,130,.14);text-align:center}
+.tip{font-size:13px;color:#9a8286;margin-bottom:14px}
+.code{font-family:Consolas,Menlo,"Courier New",monospace;font-size:34px;font-weight:800;color:#111;letter-spacing:1px;line-height:1.4;word-break:break-all;user-select:all;-webkit-user-select:all;padding:18px 10px;background:#fffdf8;border:2px dashed #e6c9d0;border-radius:14px}
+.amount{font-size:15px;color:#b85c73;font-weight:700;margin-top:16px}
+.btns{width:100%;max-width:520px;margin-top:22px;display:flex;flex-direction:column;gap:12px}
+.btn{padding:16px;border:0;border-radius:14px;background:#d9798f;color:#fff;font-size:18px;font-weight:700}
+.btn.ghost{background:#fff;color:#b85c73;border:1px solid #d9798f}
+.hint{font-size:12px;color:#9a8286;text-align:center;margin-top:18px;line-height:1.7}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(10px);background:rgba(61,44,48,.92);color:#fff;padding:12px 20px;border-radius:22px;font-size:14px;opacity:0;transition:.2s;z-index:50;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="hd">小童坊 · VIP 优惠券</div>
+<div class="sub">券码如下，点一下即可复制</div>
+<div class="card">
+  <div class="tip">您的优惠券码</div>
+  <div class="code" id="code" onclick="copyCode()">读取中…</div>
+  <div class="amount" id="amount"></div>
+</div>
+<div class="btns">
+  <button class="btn" onclick="copyCode()">复制券码</button>
+</div>
+<div class="hint">把复制好的券码发给店家，或到店出示本券码即可抵租金</div>
+<div id="toast"></div>
+<script>
+const QS=new URLSearchParams(location.search);
+const code=String(QS.get('code')||'').trim().toUpperCase();
+const amt=Number(QS.get('amt')||0);
+const codeEl=document.getElementById('code');
+if(code){codeEl.textContent=code;}else{codeEl.textContent='未获取到券码';}
+if(amt>0)document.getElementById('amount').textContent='面额 ¥'+amt;
+function copyCode(){
+  if(!code)return;
+  if(navigator&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(()=>toast('券码已复制')).catch(()=>fallback());
+  }else fallback();
+}
+function fallback(){
+  const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('券码已复制');}catch(e){toast('请长按券码手动复制');}
+  document.body.removeChild(ta);
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2000);}
+</script>
+</body>
+</html>
