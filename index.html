@@ -119,7 +119,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Micros
     <div id="cartList"></div>
     <div class="total">合计 <b id="oTotal">¥0</b></div>
     <div class="field"><input id="buyerName" placeholder="客户姓名（必填）"></div>
-    <div class="field"><input id="buyerPhone" placeholder="手机号（必填）" inputmode="tel" maxlength="12"></div>
+    <div class="field"><input id="buyerPhone" placeholder="手机号（必填）" inputmode="tel" maxlength="11"></div>
     <div class="field"><div class="lbl">出租日期</div><input id="rentDate" type="date"></div>
     <div class="field"><div class="lbl">应还日期</div><input id="returnDate" type="date"></div>
     <div class="acts">
@@ -192,13 +192,13 @@ function loadDraft(){
     if(!d) return;
     if(d.cart && typeof d.cart === 'object') cart = d.cart;
     $('buyerName').value = d.name||'';
-    $('buyerPhone').value = d.phone||'';
+    $('buyerPhone').value = (d.phone||'').slice(0,11);
     $('rentDate').value = d.out||'';
     $('returnDate').value = d.due||'';
   }catch(e){}
 }
 ['buyerName','buyerPhone','rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',e=>{
-  if(id==='buyerPhone' && e.target.value.length>12) e.target.value=e.target.value.slice(0,12);
+  if(id==='buyerPhone' && e.target.value.length>11) e.target.value=e.target.value.slice(0,11);
   saveDraft();
 }));
 window.addEventListener('pagehide',saveDraft);
