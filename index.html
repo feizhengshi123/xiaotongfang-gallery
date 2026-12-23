@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>小童坊 · 礼服画廊</title>
+<style>
+:root{
+  --pink:#d9798f;--pink-deep:#b85c73;--cream:#fff7f4;
+  --ink:#3d2c30;--sub:#9a8286;--card:#fff;--line:#f1e4e6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink);padding-bottom:92px}
+.hd{padding:22px 18px 14px;background:linear-gradient(135deg,#fff0f3,#fff8f0)}
+.hd h1{margin:0;font-size:24px;letter-spacing:2px;color:var(--pink-deep)}
+.hd p{margin:6px 0 0;font-size:13px;color:var(--sub)}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--cream);padding:10px 14px 8px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:0 14px;height:38px}
+.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:var(--ink)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:6px 16px;border-radius:18px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--sub)}
+.tab.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px 14px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 3px 14px rgba(180,110,130,.08);cursor:pointer}
+.card .pic{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#f5e9ec}
+.card .info{padding:9px 10px 11px}
+.card .nm{font-size:13px;font-weight:600;line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card .meta{color:var(--sub);font-size:11px;line-height:1.6;margin-top:2px}
+.detail .meta{color:var(--sub);font-size:12px;line-height:1.6;margin:8px 0 0}
+.card .pr{color:var(--pink-deep);font-size:16px;font-weight:700;margin-top:4px}
+.card .pr small{font-size:11px;font-weight:400;color:var(--sub)}
+.tag{display:inline-block;background:#ffeef1;color:var(--pink-deep);font-size:10px;padding:2px 6px;border-radius:6px;margin-right:4px}
+.empty{text-align:center;color:var(--sub);padding:60px 0;font-size:14px}
+.mask{position:fixed;inset:0;background:rgba(40,25,30,.5);z-index:20;display:none;align-items:flex-end}
+.mask.show{display:flex}
+.sheet{background:#fff;width:100%;max-height:86vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet h3{margin:0 0 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:#f5ecee;color:var(--sub);width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1}
+.detail .big{width:100%;border-radius:12px;display:block;max-height:46vh;object-fit:contain;background:#faf4f5}
+.detail .row{margin-top:12px}
+.detail .lbl{font-size:12px;color:var(--sub);margin-bottom:7px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.size{padding:7px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff}
+.size.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.qty{display:flex;align-items:center;gap:14px}
+.qty button{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;line-height:1}
+.qty span{min-width:20px;text-align:center;font-size:15px}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--pink);color:#fff;font-size:15px;font-weight:600;margin-top:16px}
+.btn.ghost{background:#fff;color:var(--pink-deep);border:1px solid var(--pink)}
+.btn:disabled{opacity:.4}
+.cartbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:10;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(120,60,80,.18);display:flex;align-items:center;padding:8px 8px 8px 16px;gap:10px}
+.cartbar .ci{flex:1;font-size:14px}
+.cartbar .ci b{color:var(--pink-deep);font-size:17px}
+.cartbar .btn{margin:0;width:auto;padding:11px 18px;white-space:nowrap}
+.citem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.citem img{width:48px;height:60px;border-radius:6px;object-fit:cover}
+.citem .cn{flex:1;font-size:13px;line-height:1.4}
+.citem .cn small{color:var(--sub)}
+.field{margin-top:10px}
+.field input,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:0;background:#fff}
+.total{text-align:right;font-size:14px;margin:12px 0 2px}
+.total b{font-size:20px;color:var(--pink-deep)}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.acts .btn{margin:0}
+.note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:12px;text-align:center}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,25,30,.9);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;z-index:40;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.paybox{background:#fff8f0;border:1px dashed var(--pink);border-radius:12px;padding:14px;text-align:center;font-size:13px;line-height:1.8;margin-top:12px}
+.paybox img{width:220px;max-width:100%;border-radius:8px;margin-top:8px}
+.paybox .savehint{font-size:12px;color:var(--sub);margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- 店铺信息和衣服款式都放在 data.js 里，用「管理后台.html」可视化编辑 -->
+<script src="data.js"></script>
+
+<header class="hd">
+  <h1 id="shopName">小童坊</h1>
+  <p id="shopSlogan">儿童礼服 · 演出服 · 选款下单</p>
+</header>
+
+<div class="toolbar">
+  <div class="search"><input id="search" placeholder="搜款式 / 编号"></div>
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="cartbar">
+  <div class="ci" onclick="openCart()">🛍️ <b id="cartCount">0</b> 件 · <b>¥<span id="cartTotal">0</span></b></div>
+  <button class="btn" onclick="openCart()">选好了，下单</button>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="mask" id="detailMask">
+  <div class="sheet detail">
+    <h3><span id="dName"></span><button class="x" onclick="closeMask('detailMask')">×</button></h3>
+    <img class="big" id="dImg" src="" alt="">
+    <div class="meta" id="dMeta"></div>
+    <div class="row"><div class="pr" id="dPrice" style="font-size:19px;color:var(--pink-deep);font-weight:700"></div></div>
+    <div class="row"><div class="lbl" id="dDesc"></div></div>
+    <div class="row"><div class="lbl">选尺码</div><div class="sizes" id="dSizes"></div></div>
+    <button class="btn" id="dAdd" onclick="addCart()">加入清单</button>
+  </div>
+</div>
+
+<!-- 清单 / 下单弹窗 -->
+<div class="mask" id="orderMask">
+  <div class="sheet">
+    <h3><span>我的选款清单</span><button class="x" onclick="closeMask('orderMask')">×</button></h3>
+    <div id="cartList"></div>
+    <div class="total">合计 <b id="oTotal">¥0</b></div>
+    <div class="field"><input id="buyerName" placeholder="客户姓名（必填）"></div>
+    <div class="field"><input id="buyerPhone" placeholder="手机号（必填）" inputmode="tel"></div>
+    <div class="field"><div class="lbl">出租日期</div><input id="rentDate" type="date"></div>
+    <div class="field"><div class="lbl">应还日期</div><input id="returnDate" type="date"></div>
+    <div class="acts">
+      <button class="btn" onclick="copyOrder()">复制清单，直接发微信</button>
+      <button class="btn ghost" onclick="togglePay()">付款方式</button>
+    </div>
+    <div class="paybox" id="payBox" style="display:none">
+      <div>付款方式（免费版）：<br>选好后扫码转账，再把清单发给店主确认即可</div>
+      <div id="payContent"></div>
+    </div>
+    <div class="note">点「复制清单」后去微信粘贴发给店主，就完成下单啦</div>
+  </div>
+</div>
+
+<!-- 店主收到的订单展示（通过订单链接打开） -->
+<div class="mask" id="incomingMask">
+  <div class="sheet">
+    <h3><span>收到一笔新订单</span><button class="x" onclick="closeMask('incomingMask')">×</button></h3>
+    <div id="incomingBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ========== 状态 ========== */
+let cart = {};                 // key = id|size, value = 数量
+let category = '全部';
+let keyword = '';
+let cur = null;                // 当前查看的款式
+let selSize = '';
+let selQty = 1;
+
+const $ = id => document.getElementById(id);
+/* 线上相册需要 sharecode 才能读取图片，给相对路径自动补上 */
+const SHARE_CODE = new URLSearchParams(location.search).get('sharecode') || '';
+function assetUrl(u){
+  if(!u || !SHARE_CODE) return u;
+  if(/^(data:|blob:|https?:|\/\/)/i.test(u)) return u;
+  return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(SHARE_CODE);
+}
+$('shopName').textContent = SHOP.name;
+$('shopSlogan').textContent = SHOP.slogan;
+
+/* ========== 画廊渲染 ========== */
+function renderTabs(){
+  const cats = ['全部', ...new Set(PRODUCTS.map(p=>p.category))];
+  $('tabs').innerHTML = cats.map(c=>`<div class="tab ${c===category?'on':''}" onclick="setCat('${c}')">${c}</div>`).join('');
+}
+function setCat(c){ category=c; renderTabs(); renderGrid(); }
+function renderGrid(){
+  const list = PRODUCTS.filter(p=>
+    (category==='全部'||p.category===category) &&
+    (!keyword || (p.name+p.id+p.desc).toLowerCase().includes(keyword.toLowerCase()))
+  );
+  $('grid').innerHTML = list.length ? list.map(p=>`
+    <div class="card" onclick="openDetail('${p.id}')">
+      <img class="pic" src="${assetUrl(p.img)}" alt="${p.name}">
+      <div class="info">
+        <div class="nm">${(p.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}${p.name}</div>
+        <div class="meta">${p.id} · ${p.category||''} · 尺码 ${(p.sizes||[]).join('/')}</div>
+        <div class="pr">¥${p.price} <small>/ 次</small></div>
+      </div>
+    </div>`).join('') : '<div class="empty">没有找到相关款式</div>';
+}
+$('search').addEventListener('input', e=>{ keyword=e.target.value.trim(); renderGrid(); });
+
+/* ========== 详情 ========== */
+function openDetail(id){
+  cur = PRODUCTS.find(p=>p.id===id);
+  if(!cur) return;
+  selSize = cur.sizes[0]; selQty = 1;
+  $('dName').textContent = cur.name;
+  $('dImg').src = assetUrl(cur.img);
+  $('dMeta').textContent = cur.id+' · '+(cur.category||'')+' · 尺码 '+(cur.sizes||[]).join('/');
+  $('dPrice').innerHTML = '¥'+cur.price+' <small style="font-size:12px;font-weight:400;color:var(--sub)">/ 次</small>';
+  $('dDesc').textContent = cur.desc||'';
+  $('dSizes').innerHTML = cur.sizes.map(s=>`<div class="size ${s===selSize?'on':''}" onclick="pickSize('${s}')">${s}</div>`).join('');
+  $('detailMask').classList.add('show');
+}
+function pickSize(s){ selSize=s; document.querySelectorAll('.size').forEach(el=>el.classList.toggle('on',el.textContent===s)); }
+function chgQty(d){ selQty=Math.max(1,selQty+d); $('dQty').textContent=selQty; }
+function addCart(){
+  const k = cur.id+'|'+selSize;
+  cart[k] = (cart[k]||0)+selQty;
+  closeMask('detailMask');
+  toast('已加入清单');
+  updateCartBar();
+}
+function closeMask(id){ $(id).classList.remove('show'); }
+
+/* ========== 购物车 ========== */
+function updateCartBar(){
+  const n = Object.values(cart).reduce((a,b)=>a+b,0);
+  const t = cartItems().reduce((a,i)=>a+i.price*i.qty,0);
+  $('cartCount').textContent=n; $('cartTotal').textContent=t;
+}
+function cartItems(){
+  return Object.entries(cart).filter(([,q])=>q>0).map(([k,q])=>{
+    const [id,size]=k.split('|'); const p=PRODUCTS.find(x=>x.id===id);
+    return p?{key:k,id,name:p.name,price:p.price,size,qty:q,img:p.img}:null;
+  }).filter(Boolean);
+}
+function openCart(){
+  const items=cartItems();
+  $('cartList').innerHTML = items.length ? items.map(i=>`
+    <div class="citem">
+      <img src="${assetUrl(i.img)}" alt="">
+      <div class="cn">${i.id} ${i.name}<br><small>尺码 ${i.size} · ¥${i.price}</small></div>
+      <div class="qty"><button onclick="chgCart('${i.key}',-1)">−</button><span>${i.qty}</span><button onclick="chgCart('${i.key}',1)">+</button></div>
+    </div>`).join('') : '<div class="empty">还没选款式哦</div>';
+  $('oTotal').textContent='¥'+items.reduce((a,i)=>a+i.price*i.qty,0);
+  $('orderMask').classList.add('show');
+}
+function chgCart(k,d){
+  cart[k]=(cart[k]||0)+d;
+  if(cart[k]<=0) delete cart[k];
+  openCart(); updateCartBar();
+}
+
+/* ========== 下单 ========== */
+function orderData(){
+  const items=cartItems();
+  return {
+    shop:SHOP.name,
+    name:$('buyerName').value.trim(),
+    phone:$('buyerPhone').value.trim(),
+    rentDate:$('rentDate').value,
+    returnDate:$('returnDate').value,
+    items:items.map(i=>({id:i.id,name:i.name,size:i.size,price:i.price,qty:i.qty})),
+    total:items.reduce((a,i)=>a+i.price*i.qty,0),
+    time:new Date().toLocaleString('zh-CN')
+  };
+}
+function valid(){
+  if(!cartItems().length){ toast('请先选款式'); return false; }
+  if(!$('buyerName').value.trim()||!$('buyerPhone').value.trim()){ toast('请填客户姓名和手机号'); return false; }
+  if(!$('rentDate').value||!$('returnDate').value){ toast('请选择出租和应还日期'); return false; }
+  if($('returnDate').value<$('rentDate').value){ toast('应还日期不能早于出租日期'); return false; }
+  return true;
+}
+function toast(msg){
+  const el=$('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200);
+}
+function copyText(text, okMsg){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>fallback());
+  } else fallback();
+  function fallback(){
+    const ta=document.createElement('textarea'); ta.value=text;
+    ta.style.position='fixed'; ta.style.left='-9999px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(okMsg); }catch(e){ toast('复制失败，请长按文字选择'); }
+    document.body.removeChild(ta);
+  }
+}
+function orderText(o){
+  return `【${o.shop} 订单】\n客户姓名：${o.name}\n手机号：${o.phone}\n出租日期：${o.rentDate}\n应还日期：${o.returnDate}\n下单时间：${o.time}\n\n`+
+    o.items.map((i,n)=>`${n+1}. ${i.id ? i.id+' ' : ''}${i.name} / ${i.size}码 × ${i.qty} = ¥${i.price*i.qty}`).join('\n')+
+    `\n\n合计：¥${o.total}`;
+}
+function copyOrder(){ if(!valid())return; copyText(orderText(orderData()),'清单已复制，去微信粘贴发送'); }
+function submitOrder(){
+  if(!valid())return;
+  const o=orderData();
+  const url=location.origin+location.pathname+'?order='+encodeURIComponent(JSON.stringify(o));
+  copyText(url,'订单链接已复制，发微信给店主即可');
+}
+function showIncoming(o){
+  $('incomingBody').innerHTML=`
+    <p style="font-size:14px;line-height:1.9;margin:0 0 10px">
+      <b>${o.name}</b> · ${o.phone}<br>
+      <span style="font-size:13px">出租 ${o.rentDate||'-'} → 应还 ${o.returnDate||'-'}</span><br>
+      <span style="color:var(--sub);font-size:12px">${o.time}</span>
+    </p>
+    ${o.items.map(i=>`<div class="citem"><div class="cn">${i.id ? i.id+' ' : ''}${i.name}<br><small>${i.size}码 × ${i.qty}</small></div><b>¥${i.price*i.qty}</b></div>`).join('')}
+    <div class="total">合计 <b>¥${o.total}</b></div>
+    <button class="btn ghost" onclick="copyText(orderText(${JSON.stringify(o).replace(/"/g,'&quot;')}),'订单内容已复制')">复制订单内容</button>`;
+  $('incomingMask').classList.add('show');
+}
+function togglePay(){
+  const box=$('payBox');
+  box.style.display = box.style.display==='none'?'block':'none';
+  if(box.style.display==='block'){
+    $('payContent').innerHTML = SHOP.payCode
+      ? `<img src="${assetUrl(SHOP.payCode)}" alt="收款码"><div class="savehint">长按二维码可保存到手机</div>`
+      : `<div style="color:var(--sub)">店主还没设置收款码。<br>请联系店主微信：${SHOP.wechat||'联系店主'}</div>`;
+  }
+}
+
+/* ========== 店主打开订单链接时自动弹窗 ========== */
+(function(){
+  const m=location.search.match(/[?&]order=([^&]+)/);
+  if(!m)return;
+  try{ showIncoming(JSON.parse(decodeURIComponent(m[1]))); }catch(e){}
+})();
+
+renderTabs(); renderGrid(); updateCartBar();
+</script>
+</body>
+</html>
