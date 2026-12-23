@@ -190,11 +190,18 @@ function loadDraft(){
   try{
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
     if(!d) return;
-    if(d.cart && typeof d.cart === 'object') cart = d.cart;
+    if(d.cart && typeof d.cart === 'object'){
+      cart = {};
+      for(const k of Object.keys(d.cart)){
+        const id = k.split('|')[0];
+        if(PRODUCTS.some(x=>x.id===id)) cart[k] = 1;
+      }
+    }
     $('buyerName').value = d.name||'';
     $('buyerPhone').value = (d.phone||'').slice(0,11);
     $('rentDate').value = d.out||'';
     $('returnDate').value = d.due||'';
+    saveDraft();
   }catch(e){}
 }
 ['buyerName','buyerPhone','rentDate','returnDate'].forEach(id=>$(id).addEventListener('input',e=>{
